@@ -12,9 +12,8 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @Builder
 public class ExchangeRates {
-    private long id;
-    //TODO: пока оставил как id, по нужде изменить на сущности!
-    private long baseCurrencyId;
-    private long targetCurrencyId;
+    private Long id;
+    private Currency baseCurrencyId;
+    private Currency targetCurrencyId;
     private BigDecimal rate;
 }
