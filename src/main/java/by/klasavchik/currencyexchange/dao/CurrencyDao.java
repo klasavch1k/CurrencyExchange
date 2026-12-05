@@ -2,11 +2,17 @@ package by.klasavchik.currencyexchange.dao;
 
 import by.klasavchik.currencyexchange.dto.InsertCurrencyDto;
 import by.klasavchik.currencyexchange.entity.Currency;
+import by.klasavchik.currencyexchange.exception.CurrencyAlreadyExistsException;
+import by.klasavchik.currencyexchange.exception.DaoException;
 import by.klasavchik.currencyexchange.utils.ConnectionPool;
+import org.sqlite.SQLiteException;
 
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+
+import static org.sqlite.SQLiteErrorCode.SQLITE_CONSTRAINT_UNIQUE;
 
 public class CurrencyDao {
     private static final CurrencyDao INSTANCE = new CurrencyDao();
@@ -19,7 +25,7 @@ public class CurrencyDao {
             FROM currencies
             """;
     private static final String CONDITION_BY_CODE = """
-             WHERE CODE = ?
+             WHERE code = ?
             """;
     private static final String INSERT = """
             INSERT INTO currencies(code, full_name, sign)
@@ -33,24 +39,22 @@ public class CurrencyDao {
             ResultSet resultSet = preparedStatement.executeQuery();
             return mapAllCurrencies(resultSet);
         } catch (SQLException e) {
-            //todo: разобраться с кастомом, и пробросом
-            throw new RuntimeException(e);
+            throw new DaoException("Database error",e);
         }
     }
-    public Currency findByCode(String code){
+    public Optional<Currency> findByCode(String code){
         String selectById = SELECT_ALL_CURRENCIES + CONDITION_BY_CODE;
         try(Connection connection = ConnectionPool.get();
             PreparedStatement preparedStatement = connection.prepareStatement(selectById)) {
             preparedStatement.setString(1,code);
             ResultSet resultSet = preparedStatement.executeQuery();
             if(resultSet.next()){
-                return mapCurrency(resultSet);
+                return Optional.of(mapCurrency(resultSet));
             }
+            return Optional.empty();
         } catch (SQLException e) {
-            //todo: разобраться с кастомом, и пробросом + не найден код и др. ошибки
-            throw new RuntimeException(e);
+            throw new DaoException("Database error", e);
         }
-        return null;
     }
     public Currency add(Currency currency){
         try(Connection connection = ConnectionPool.get();
@@ -65,9 +69,15 @@ public class CurrencyDao {
             currency.setId(generatedKeys.getLong(1));
             return currency;
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            if(e instanceof SQLiteException sqLiteException){
+                if(sqLiteException.getResultCode().equals(SQLITE_CONSTRAINT_UNIQUE)){
+                    throw new CurrencyAlreadyExistsException("currency already exist", e);
+                }
+            }
+            throw new DaoException("Database error", e);
         }
     }
+
     public static CurrencyDao getInstance(){
         return INSTANCE;
     }
