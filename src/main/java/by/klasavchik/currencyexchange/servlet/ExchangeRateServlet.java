@@ -4,6 +4,7 @@ import by.klasavchik.currencyexchange.dto.SaveExchangeRateDto;
 import by.klasavchik.currencyexchange.entity.ExchangeRate;
 import by.klasavchik.currencyexchange.exception.BadRequestException;
 import by.klasavchik.currencyexchange.service.ExchangeRateService;
+import by.klasavchik.currencyexchange.utils.BigDecimalParser;
 import by.klasavchik.currencyexchange.utils.RequestParameterValidator;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.ServletException;
@@ -17,48 +18,43 @@ import java.math.BigDecimal;
 
 @WebServlet("/exchangeRate/*")
 public class ExchangeRateServlet extends HttpServlet{
-    private static final int PATH_LENGTH = 7;
+    private static final int CURRENCY_CODE_LENGTH = 3;
+    private static final int PATH_LENGTH = 1 + 2 * CURRENCY_CODE_LENGTH;
     private static final String RATE_PARAM = "rate";
 
-    private static final ObjectMapper objectMapper = new ObjectMapper();
-    private static final ExchangeRateService exchangeRateService = ExchangeRateService.getInstance();
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final ExchangeRateService EXCHANGE_RATE_SERVICE = ExchangeRateService.getInstance();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String pathInfo = req.getPathInfo();
-        if(pathInfo==null || pathInfo.length() != PATH_LENGTH){
-            throw new BadRequestException("Currency code is incorrect");
-        }
-        String baseCurrency = req.getPathInfo().substring(1, 4);
-        String targetCurrency = req.getPathInfo().substring(4);
-        ExchangeRate exchangeRate = exchangeRateService.findByCodes(baseCurrency, targetCurrency);
+        CurrencyPair currencyPair = parseCurrencyPair(req.getPathInfo());
+        ExchangeRate exchangeRate = EXCHANGE_RATE_SERVICE.findByCodes(currencyPair.baseCode(), currencyPair.targetCode());
         resp.setStatus(HttpServletResponse.SC_OK);
-        objectMapper.writeValue(resp.getWriter(), exchangeRate);
+        OBJECT_MAPPER.writeValue(resp.getWriter(), exchangeRate);
     }
 
     @Override
     protected void doPatch(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String pathInfo = req.getPathInfo();
-        if(pathInfo==null || pathInfo.length() != PATH_LENGTH){
-            throw new BadRequestException("Currency code is incorrect");
-        }
-        String baseCode = pathInfo.substring(1, 4);
-        String targetCode = pathInfo.substring(4);
+        CurrencyPair currencyPair = parseCurrencyPair(req.getPathInfo());
         RequestParameterValidator.validate(req,RATE_PARAM);
-        String rateParam = req.getParameter(RATE_PARAM);
-        BigDecimal rate;
-        try {
-            rate = new BigDecimal(rateParam);
-        }catch (NumberFormatException e) {
-            throw new BadRequestException("Invalid amount format");
-        }
+        BigDecimal rate = BigDecimalParser.parse(req.getParameter(RATE_PARAM));
 
         SaveExchangeRateDto exchangeRateDto = new SaveExchangeRateDto(
-                baseCode,
-                targetCode,
+                currencyPair.baseCode(),
+                currencyPair.targetCode(),
                 rate);
-        ExchangeRate update = exchangeRateService.update(exchangeRateDto);
+        ExchangeRate updatedExchangeRate = EXCHANGE_RATE_SERVICE.update(exchangeRateDto);
         resp.setStatus(HttpServletResponse.SC_OK);
-        objectMapper.writeValue(resp.getWriter(), update);
+        OBJECT_MAPPER.writeValue(resp.getWriter(), updatedExchangeRate);
+    }
+    private CurrencyPair parseCurrencyPair(String pathInfo){
+        if(pathInfo==null || pathInfo.length() != PATH_LENGTH){
+            throw new BadRequestException("Invalid currency pair format");
+        }
+        String baseCode = pathInfo.substring(1, 1 + CURRENCY_CODE_LENGTH);
+        String targetCode = pathInfo.substring(1 + CURRENCY_CODE_LENGTH);
+        return new CurrencyPair(baseCode, targetCode);
+    }
+    private record CurrencyPair(String baseCode, String targetCode) {
     }
 }

@@ -7,7 +7,7 @@ import by.klasavchik.currencyexchange.entity.Currency;
 import by.klasavchik.currencyexchange.entity.ExchangeRate;
 import by.klasavchik.currencyexchange.exception.BadRequestException;
 import by.klasavchik.currencyexchange.exception.ResourceNotFoundException;
-import by.klasavchik.currencyexchange.utils.CurrencyCodeValidator;
+import by.klasavchik.currencyexchange.utils.CurrencyPairValidator;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -15,73 +15,52 @@ import java.util.Optional;
 
 public class ExchangeRateService {
     private static final ExchangeRateService INSTANCE = new ExchangeRateService();
-    private static final ExchangeRateDao exchangeRateDao = ExchangeRateDao.getInstance();
-    private static final CurrencyDao currencyDao = CurrencyDao.getInstance();
-    private ExchangeRateService(){}
-    public static ExchangeRateService getInstance(){
+    private static final ExchangeRateDao EXCHANGE_RATE_DAO = ExchangeRateDao.getInstance();
+    private static final CurrencyDao CURRENCY_DAO = CurrencyDao.getInstance();
+
+    private ExchangeRateService() {
+    }
+
+    public static ExchangeRateService getInstance() {
         return INSTANCE;
     }
 
-    public ExchangeRate update(SaveExchangeRateDto exchangeRateDto) {
-        String baseCode = exchangeRateDto.baseCurrencyCode();
-        String targetCode = exchangeRateDto.targetCurrencyCode();
-        CurrencyCodeValidator.validate(baseCode);
-        CurrencyCodeValidator.validate(targetCode);
-        if (baseCode.equals(targetCode)) {
-            throw new BadRequestException("base code equals target code");
-        }
-        ExchangeRate exchangeRate = buildExchangeRate(exchangeRateDto);
-        return exchangeRateDao.update(exchangeRate);
+    public ExchangeRate update(SaveExchangeRateDto dto) {
+        CurrencyPairValidator.validate(dto.baseCurrencyCode(),
+                dto.targetCurrencyCode());
+        ExchangeRate exchangeRate = buildExchangeRate(dto);
+        return EXCHANGE_RATE_DAO.update(exchangeRate);
     }
 
-    public List<ExchangeRate> findAll(){
-        return exchangeRateDao.findAll();
+    public List<ExchangeRate> findAll() {
+        return EXCHANGE_RATE_DAO.findAll();
     }
 
     public ExchangeRate findByCodes(String baseCode, String targetCode) {
-
-        CurrencyCodeValidator.validate(baseCode);
-        CurrencyCodeValidator.validate(targetCode);
-        if (baseCode.equals(targetCode)) {
-            throw new BadRequestException("base code equals target code");
-        }
-        Optional<ExchangeRate> optionalExchangeRate = exchangeRateDao.findByCodes(baseCode, targetCode);
-        if(optionalExchangeRate.isPresent()) {
-            return optionalExchangeRate.get();
-        }
-        throw new ResourceNotFoundException("rate not found");
+        CurrencyPairValidator.validate(baseCode, targetCode);
+        Optional<ExchangeRate> optionalExchangeRate = EXCHANGE_RATE_DAO.findByCodes(baseCode, targetCode);
+        return optionalExchangeRate.orElseThrow(() -> new ResourceNotFoundException("rate not found"));
     }
 
-    public ExchangeRate add(SaveExchangeRateDto exchangeRateDto) {
-        String baseCode = exchangeRateDto.baseCurrencyCode();
-        String targetCode = exchangeRateDto.targetCurrencyCode();
-        CurrencyCodeValidator.validate(baseCode);
-        CurrencyCodeValidator.validate(targetCode);
-        if (baseCode.equals(targetCode)) {
-            throw new BadRequestException("base code equals target code");
-        }
-        BigDecimal rate = exchangeRateDto.rate();
-        if(rate.compareTo(BigDecimal.ZERO)<=0){
-            throw new BadRequestException("rate is not positive");
-        }
-        ExchangeRate exchangeRate = buildExchangeRate(exchangeRateDto);
-        return exchangeRateDao.add(exchangeRate);
+    public ExchangeRate add(SaveExchangeRateDto dto) {
+        CurrencyPairValidator.validate(dto.baseCurrencyCode(),
+                dto.targetCurrencyCode());
+
+        ExchangeRate exchangeRate = buildExchangeRate(dto);
+        return EXCHANGE_RATE_DAO.add(exchangeRate);
     }
+
     private ExchangeRate buildExchangeRate(SaveExchangeRateDto dto) {
-        Optional<Currency> optionalBaseCurrency = currencyDao.findByCode(dto.baseCurrencyCode());
-        Optional<Currency> optionalTargetCurrency = currencyDao.findByCode(dto.targetCurrencyCode());
-        if(optionalBaseCurrency.isEmpty()){
-            throw new ResourceNotFoundException(dto.baseCurrencyCode()+" doesn't exist");
-        }
-        if(optionalTargetCurrency.isEmpty()){
-            throw new ResourceNotFoundException(dto.targetCurrencyCode()+" doesn't exist");
-        }
-        Currency baseCurrency = optionalBaseCurrency.get();
-        Currency targetCurrency = optionalTargetCurrency.get();
-        BigDecimal rate = dto.rate();
-        if(rate.compareTo(BigDecimal.ZERO)<=0){
+        if (dto.rate().compareTo(BigDecimal.ZERO) <= 0) {
             throw new BadRequestException("rate is not positive");
         }
-        return new ExchangeRate(null, baseCurrency, targetCurrency, rate);
+        Currency baseCurrency = findRequiredCurrency(dto.baseCurrencyCode());
+        Currency targetCurrency = findRequiredCurrency(dto.targetCurrencyCode());
+        return new ExchangeRate(null, baseCurrency, targetCurrency, dto.rate());
+    }
+
+    private Currency findRequiredCurrency(String code) {
+        return CURRENCY_DAO.findByCode(code)
+                .orElseThrow(() -> new ResourceNotFoundException(code + " doesn't exist"));
     }
 }

@@ -14,18 +14,18 @@ import java.io.IOException;
 
 @WebServlet("/currency/*")
 public class CurrencyServlet extends HttpServlet {
-    private static final int PATH_LENGTH = 4;
-    private static final ObjectMapper objectMapper = new ObjectMapper();
-    private static final CurrencyService currencyService = CurrencyService.getInstance();
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final CurrencyService CURRENCY_SERVICE = CurrencyService.getInstance();
+
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String pathInfo = req.getPathInfo();
-        if(pathInfo==null || pathInfo.length() != PATH_LENGTH){
+        if (pathInfo == null || pathInfo.equals("/")) {
             throw new BadRequestException("Currency code is missing");
         }
         String code = pathInfo.substring(1);
-        Currency currency = currencyService.findByCode(code);
+        Currency currency = CURRENCY_SERVICE.findByCode(code);
         resp.setStatus(HttpServletResponse.SC_OK);
-        objectMapper.writeValue(resp.getWriter(), currency);
+        OBJECT_MAPPER.writeValue(resp.getWriter(), currency);
     }
 }

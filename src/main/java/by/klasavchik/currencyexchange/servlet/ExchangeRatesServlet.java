@@ -2,8 +2,8 @@ package by.klasavchik.currencyexchange.servlet;
 
 import by.klasavchik.currencyexchange.dto.SaveExchangeRateDto;
 import by.klasavchik.currencyexchange.entity.ExchangeRate;
-import by.klasavchik.currencyexchange.exception.BadRequestException;
 import by.klasavchik.currencyexchange.service.ExchangeRateService;
+import by.klasavchik.currencyexchange.utils.BigDecimalParser;
 import by.klasavchik.currencyexchange.utils.RequestParameterValidator;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.ServletException;
@@ -22,14 +22,14 @@ public class ExchangeRatesServlet extends HttpServlet {
     private static final String TARGET_CURRENCY_CODE_PARAM = "targetCurrencyCode";
     private static final String RATE_PARAM = "rate";
 
-    private static final ObjectMapper objectMapper = new ObjectMapper();
-    private static final ExchangeRateService exchangeRateService = ExchangeRateService.getInstance();
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final ExchangeRateService EXCHANGE_RATE_SERVICE = ExchangeRateService.getInstance();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        List<ExchangeRate> exchangeRates = exchangeRateService.findAll();
+        List<ExchangeRate> exchangeRates = EXCHANGE_RATE_SERVICE.findAll();
         resp.setStatus(HttpServletResponse.SC_OK);
-        objectMapper.writeValue(resp.getWriter(), exchangeRates);
+        OBJECT_MAPPER.writeValue(resp.getWriter(), exchangeRates);
     }
 
     @Override
@@ -37,20 +37,13 @@ public class ExchangeRatesServlet extends HttpServlet {
         RequestParameterValidator.validate(req, BASE_CURRENCY_CODE_PARAM, TARGET_CURRENCY_CODE_PARAM, RATE_PARAM);
         String baseCurrencyCode = req.getParameter(BASE_CURRENCY_CODE_PARAM);
         String targetCurrencyCode = req.getParameter(TARGET_CURRENCY_CODE_PARAM);
-        BigDecimal rate;
-        try {
-            rate = new BigDecimal(req.getParameter(RATE_PARAM));
-        } catch (NumberFormatException e) {
-            throw new BadRequestException("Invalid amount format");
-        }
+        BigDecimal rate = BigDecimalParser.parse(req.getParameter(RATE_PARAM));
         SaveExchangeRateDto saveExchangeRateDto = new SaveExchangeRateDto(
                 baseCurrencyCode,
                 targetCurrencyCode,
                 rate);
-        ExchangeRate exchangeRate = exchangeRateService.add(saveExchangeRateDto);
+        ExchangeRate exchangeRate = EXCHANGE_RATE_SERVICE.add(saveExchangeRateDto);
         resp.setStatus(HttpServletResponse.SC_CREATED);
-        objectMapper.writeValue(resp.getWriter(), exchangeRate);
-
-
+        OBJECT_MAPPER.writeValue(resp.getWriter(), exchangeRate);
     }
 }
