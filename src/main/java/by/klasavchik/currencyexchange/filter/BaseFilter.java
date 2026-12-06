@@ -6,7 +6,13 @@ import jakarta.servlet.annotation.WebServlet;
 
 import java.io.IOException;
 
-@WebFilter("/*")
+@WebFilter(urlPatterns = {
+        "/currencies",
+        "/currency/*",
+        "/exchangeRates",
+        "/exchangeRate/*",
+        "/exchange"
+})
 public class BaseFilter implements Filter {
     @Override
     public void doFilter(ServletRequest servletRequest, ServletResponse servletResponse, FilterChain filterChain) throws ServletException, IOException {

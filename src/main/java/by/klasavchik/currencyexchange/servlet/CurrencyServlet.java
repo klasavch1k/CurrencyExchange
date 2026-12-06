@@ -1,6 +1,5 @@
 package by.klasavchik.currencyexchange.servlet;
 
-import by.klasavchik.currencyexchange.dao.CurrencyDao;
 import by.klasavchik.currencyexchange.entity.Currency;
 import by.klasavchik.currencyexchange.exception.BadRequestException;
 import by.klasavchik.currencyexchange.service.CurrencyService;
@@ -15,13 +14,13 @@ import java.io.IOException;
 
 @WebServlet("/currency/*")
 public class CurrencyServlet extends HttpServlet {
-
+    private static final int PATH_LENGTH = 4;
     private static final ObjectMapper objectMapper = new ObjectMapper();
     private static final CurrencyService currencyService = CurrencyService.getInstance();
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String pathInfo = req.getPathInfo();
-        if(pathInfo==null || pathInfo.equals("/") || pathInfo.isBlank()){
+        if(pathInfo==null || pathInfo.length() != PATH_LENGTH){
             throw new BadRequestException("Currency code is missing");
         }
         String code = pathInfo.substring(1);

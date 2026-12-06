@@ -6,6 +6,7 @@ import by.klasavchik.currencyexchange.entity.Currency;
 import by.klasavchik.currencyexchange.exception.BadRequestException;
 import by.klasavchik.currencyexchange.exception.DaoException;
 import by.klasavchik.currencyexchange.service.CurrencyService;
+import by.klasavchik.currencyexchange.utils.RequestParameterValidator;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -38,7 +39,7 @@ public class CurrenciesServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        validateRequiredParameters(req, CODE_PARAM, NAME_PARAM, SIGN_PARAM);
+        RequestParameterValidator.validate(req, CODE_PARAM, NAME_PARAM, SIGN_PARAM);
         InsertCurrencyDto insertCurrencyDto = new InsertCurrencyDto(
                 req.getParameter(CODE_PARAM),
                 req.getParameter(NAME_PARAM),
@@ -47,18 +48,5 @@ public class CurrenciesServlet extends HttpServlet {
         Currency insertEntity = currencyService.add(insertCurrencyDto);
         resp.setStatus(HttpServletResponse.SC_CREATED);
         objectMapper.writeValue(resp.getWriter(), insertEntity);
-    }
-    private void validateRequiredParameters(HttpServletRequest req, String...names){
-        List<String> errorMessages = new ArrayList<>();
-        for (String par : names){
-            String parameter = req.getParameter(par);
-            if(parameter == null || parameter.isBlank() ){
-                errorMessages.add(par + " is empty");
-            }
-        }
-        if(!errorMessages.isEmpty()){
-            throw new BadRequestException(String.join("; ",errorMessages));
-        }
-
     }
 }

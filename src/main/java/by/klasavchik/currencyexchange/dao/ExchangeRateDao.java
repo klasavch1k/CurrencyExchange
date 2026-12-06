@@ -2,12 +2,18 @@ package by.klasavchik.currencyexchange.dao;
 
 import by.klasavchik.currencyexchange.entity.Currency;
 import by.klasavchik.currencyexchange.entity.ExchangeRate;
+import by.klasavchik.currencyexchange.exception.ResourceAlreadyExistsException;
+import by.klasavchik.currencyexchange.exception.DaoException;
+import by.klasavchik.currencyexchange.exception.ResourceNotFoundException;
 import by.klasavchik.currencyexchange.utils.ConnectionPool;
+import org.sqlite.SQLiteException;
 
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+
+import static org.sqlite.SQLiteErrorCode.SQLITE_CONSTRAINT_UNIQUE;
 
 public class ExchangeRateDao {
     private static final ExchangeRateDao INSTANCE = new ExchangeRateDao();
@@ -40,11 +46,9 @@ public class ExchangeRateDao {
             UPDATE exchange_rates
             SET rate = ?
             WHERE base_currency_id = ? AND target_currency_id = ?
+            RETURNING id
             """;
     private ExchangeRateDao(){}
-    public static ExchangeRateDao getInstance(){
-        return INSTANCE;
-    }
 
     public List<ExchangeRate> findAll(){
         try(Connection connection = ConnectionPool.get();
@@ -52,7 +56,7 @@ public class ExchangeRateDao {
             ResultSet resultSet = preparedStatement.executeQuery();
             return mapAllExchangeRateDao(resultSet);
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DaoException("Database error",e);
         }
     }
     public Optional<ExchangeRate> findByCodes(String baseCurrency, String targetCurrency) {
@@ -81,8 +85,12 @@ public class ExchangeRateDao {
             exchangeRate.setId(generatedKeys.getLong(1));
             return exchangeRate;
         } catch (SQLException e) {
-            throw new RuntimeException(e);
-        }
+            if(e instanceof SQLiteException sqLiteException){
+                if(sqLiteException.getResultCode().equals(SQLITE_CONSTRAINT_UNIQUE)){
+                    throw new ResourceAlreadyExistsException("rate already exist", e);
+                }
+            }
+            throw new DaoException("Database error", e);        }
     }
     public ExchangeRate update(ExchangeRate exchangeRate) {
         try(Connection connection = ConnectionPool.get();
@@ -90,14 +98,19 @@ public class ExchangeRateDao {
             preparedStatement.setBigDecimal( 1,exchangeRate.getRate());
             preparedStatement.setLong( 2,exchangeRate.getBaseCurrency().getId());
             preparedStatement.setLong( 3,exchangeRate.getTargetCurrency().getId());
-            preparedStatement.executeUpdate();
-            ResultSet generatedKeys = preparedStatement.getGeneratedKeys();
-            generatedKeys.next();
-            exchangeRate.setId(generatedKeys.getLong(1));
+            ResultSet resultSet = preparedStatement.executeQuery();
+            if (!resultSet.next()) {
+                throw new ResourceNotFoundException("Exchange rate not found");
+            }
+            exchangeRate.setId(resultSet.getLong("id"));
             return exchangeRate;
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DaoException("Database Error", e);
         }
+    }
+
+    public static ExchangeRateDao getInstance(){
+        return INSTANCE;
     }
     private ExchangeRate mapExchangeRate(ResultSet resultSet) throws SQLException {
         Currency baseCurrency = new Currency(

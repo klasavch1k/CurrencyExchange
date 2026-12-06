@@ -2,8 +2,8 @@ package by.klasavchik.currencyexchange.filter;
 
 import by.klasavchik.currencyexchange.dto.ErrorResponseDto;
 import by.klasavchik.currencyexchange.exception.BadRequestException;
-import by.klasavchik.currencyexchange.exception.CurrencyAlreadyExistsException;
-import by.klasavchik.currencyexchange.exception.CurrencyNotFoundException;
+import by.klasavchik.currencyexchange.exception.ResourceAlreadyExistsException;
+import by.klasavchik.currencyexchange.exception.ResourceNotFoundException;
 import by.klasavchik.currencyexchange.exception.DaoException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.*;
@@ -12,7 +12,13 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 
-@WebFilter({"/currencies", "/currency/*"})
+@WebFilter(urlPatterns = {
+        "/currencies",
+        "/currency/*",
+        "/exchangeRates",
+        "/exchangeRate/*",
+        "/exchange"
+})
 public class ExceptionHandlingFilter implements Filter {
     private static final ObjectMapper objectMapper = new ObjectMapper();
     @Override
@@ -22,11 +28,11 @@ public class ExceptionHandlingFilter implements Filter {
             filterChain.doFilter(servletRequest,response);
         }catch (DaoException e){
             writeError(response, 500, e.getMessage());
-        }catch (CurrencyNotFoundException e){
+        }catch (ResourceNotFoundException e){
             writeError(response,404,e.getMessage());
         }catch (BadRequestException e){
             writeError(response,400, e.getMessage());
-        }catch (CurrencyAlreadyExistsException e){
+        }catch (ResourceAlreadyExistsException e){
             writeError(response, 409, e.getMessage());
         }
     }

@@ -8,9 +8,20 @@ import java.sql.Connection;
 import java.sql.SQLException;
 
 public final class ConnectionPool{
-    private static final HikariDataSource DATA_SOURCE = new HikariDataSource(
-            new HikariConfig("/hikari.properties"));
+    private static final HikariDataSource DATA_SOURCE = createDataSource();
     private ConnectionPool(){}
+
+    private static HikariDataSource createDataSource(){
+        HikariConfig config = new HikariConfig("/hikari.properties");
+        String dbPath = System.getenv("DB_PATH");
+        if (dbPath == null || dbPath.isBlank()) {
+            throw new IllegalStateException("DB_PATH is not configured");
+        }
+
+        config.setJdbcUrl("jdbc:sqlite:" + dbPath);
+
+        return new HikariDataSource(config);
+    }
 
     public static Connection get(){
         try {

@@ -1,8 +1,7 @@
 package by.klasavchik.currencyexchange.dao;
 
-import by.klasavchik.currencyexchange.dto.InsertCurrencyDto;
 import by.klasavchik.currencyexchange.entity.Currency;
-import by.klasavchik.currencyexchange.exception.CurrencyAlreadyExistsException;
+import by.klasavchik.currencyexchange.exception.ResourceAlreadyExistsException;
 import by.klasavchik.currencyexchange.exception.DaoException;
 import by.klasavchik.currencyexchange.utils.ConnectionPool;
 import org.sqlite.SQLiteException;
@@ -71,7 +70,7 @@ public class CurrencyDao {
         } catch (SQLException e) {
             if(e instanceof SQLiteException sqLiteException){
                 if(sqLiteException.getResultCode().equals(SQLITE_CONSTRAINT_UNIQUE)){
-                    throw new CurrencyAlreadyExistsException("currency already exist", e);
+                    throw new ResourceAlreadyExistsException("currency already exist", e);
                 }
             }
             throw new DaoException("Database error", e);
