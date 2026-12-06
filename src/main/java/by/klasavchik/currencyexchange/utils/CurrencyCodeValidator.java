@@ -2,24 +2,28 @@ package by.klasavchik.currencyexchange.utils;
 
 import by.klasavchik.currencyexchange.exception.BadRequestException;
 
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 public final class CurrencyCodeValidator {
+    private static final Pattern PATTERN = Pattern.compile("[A-Z]{3}");
     private static final int CODE_LENGTH = 3;
     private CurrencyCodeValidator(){}
     public static void validate(String code){
-        Pattern pattern = Pattern.compile("[A-Z]{3}");
-        if(!code.equals(code.toUpperCase())){
-            throw new BadRequestException("The code must be in uppercase");
+        if(code == null){
+            throw new BadRequestException("The code can't be null");
         }
         if(code.isBlank()){
             throw new BadRequestException("The code is blank");
         }
-        if(code.strip().length() != CODE_LENGTH){
-            throw new BadRequestException("The code is incorrect");
+        if(code.length() != CODE_LENGTH){
+            throw new BadRequestException("The code '%s' must be exactly three characters long".formatted(code));
         }
-        if(!pattern.matcher(code).matches()){
-            throw new BadRequestException("The code must consist of three uppercase Latin letters");
+        if(!code.equals(code.toUpperCase(Locale.ROOT))){
+            throw new BadRequestException("The code '%s' must be in uppercase".formatted(code));
+        }
+        if(!PATTERN.matcher(code).matches()){
+            throw new BadRequestException("The code '%s' must consist of three uppercase Latin letters".formatted(code));
         }
     }
 }

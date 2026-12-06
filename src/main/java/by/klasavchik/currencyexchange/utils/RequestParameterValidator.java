@@ -8,12 +8,12 @@ import java.util.List;
 
 public final class RequestParameterValidator {
     private RequestParameterValidator(){}
-    public static void validate(HttpServletRequest req, String...names){
+    public static void validate(HttpServletRequest request, String... parameterNames){
         List<String> errorMessages = new ArrayList<>();
-        for (String par : names){
-            String parameter = req.getParameter(par);
-            if(parameter == null || parameter.isBlank() ){
-                errorMessages.add(par + " is empty");
+        for (String parameterName : parameterNames){
+            String parameterValue = request.getParameter(parameterName);
+            if(parameterValue == null || parameterValue.isBlank() ){
+                errorMessages.add(parameterName + " is required and must not be blank");
             }
         }
         if(!errorMessages.isEmpty()){

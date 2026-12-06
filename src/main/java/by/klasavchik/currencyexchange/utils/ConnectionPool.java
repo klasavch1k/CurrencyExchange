@@ -13,6 +13,7 @@ public final class ConnectionPool{
 
     private static HikariDataSource createDataSource(){
         HikariConfig config = new HikariConfig("/hikari.properties");
+        //не знаю на сколько работа с переменными окружения хорошая идя
         String dbPath = System.getenv("DB_PATH");
         if (dbPath == null || dbPath.isBlank()) {
             throw new IllegalStateException("DB_PATH is not configured");

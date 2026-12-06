@@ -12,6 +12,8 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 
+import static jakarta.servlet.http.HttpServletResponse.*;
+
 @WebFilter(urlPatterns = {
         "/currencies",
         "/currency/*",
@@ -20,26 +22,30 @@ import java.io.IOException;
         "/exchange"
 })
 public class ExceptionHandlingFilter implements Filter {
-    private static final ObjectMapper objectMapper = new ObjectMapper();
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
     @Override
     public void doFilter(ServletRequest servletRequest, ServletResponse servletResponse, FilterChain filterChain) throws IOException, ServletException {
         HttpServletResponse response =(HttpServletResponse) servletResponse;
         try{
             filterChain.doFilter(servletRequest,response);
-        }catch (DaoException e){
-            writeError(response, 500, e.getMessage());
         }catch (ResourceNotFoundException e){
-            writeError(response,404,e.getMessage());
+            writeError(response,SC_NOT_FOUND,e.getMessage());
         }catch (BadRequestException e){
-            writeError(response,400, e.getMessage());
+            writeError(response,SC_BAD_REQUEST, e.getMessage());
         }catch (ResourceAlreadyExistsException e){
-            writeError(response, 409, e.getMessage());
+            writeError(response, SC_CONFLICT, e.getMessage());
+        }catch (DaoException e){
+            writeError(response, SC_INTERNAL_SERVER_ERROR, "Server error");
+        }catch (Exception e){
+            writeError(response, SC_INTERNAL_SERVER_ERROR, "Unexpected server error");
         }
     }
 
     private void writeError(HttpServletResponse response, int status, String message) throws IOException {
         response.setStatus(status);
-        objectMapper.writeValue(response.getWriter(),
+        response.resetBuffer();
+        OBJECT_MAPPER.writeValue(response.getWriter(),
                 new ErrorResponseDto(message));
     }
 }
