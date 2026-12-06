@@ -8,7 +8,6 @@ import by.klasavchik.currencyexchange.entity.Currency;
 import by.klasavchik.currencyexchange.entity.ExchangeRate;
 import by.klasavchik.currencyexchange.exception.BadRequestException;
 import by.klasavchik.currencyexchange.exception.ResourceNotFoundException;
-import by.klasavchik.currencyexchange.servlet.CurrencyConversionServlet;
 import by.klasavchik.currencyexchange.utils.CurrencyPairValidator;
 
 import java.math.BigDecimal;
